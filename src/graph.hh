@@ -5,19 +5,20 @@
 #include <unordered_map>
 #include <utility>
 
-typedef uint8_t Vertex;
+typedef uint32_t Vertex;
 
-struct Edge : std::pair<Vertex, Vertex> {};
+struct Edge : std::pair<Vertex, Vertex> {
+  bool operator==(const Edge &) const;
+};
 
-template<>
-struct std::hash<Edge> {
-  uint8_t operator()(const Edge&) const;
+template <> struct std::hash<Edge> {
+  Vertex operator()(const Edge &) const;
 };
 
 struct Graph {
   std::unordered_map<Edge, uint64_t> edges;
 
-  Graph(const std::unordered_map<Edge, uint64_t>&&);
+  Graph(const std::unordered_map<Edge, uint64_t> &&);
 
   Graph();
 
@@ -30,4 +31,9 @@ struct Graph {
   std::list<Edge> adjacent_edges(const Vertex) const;
   std::list<Vertex> adjacent_vertecies(const Vertex) const;
   void remove_adjecent_edges(const Vertex);
+  void join_graph(const Graph &);
+
+  uint64_t weight() const;
+
+  bool operator<(const Graph &) const;
 };

@@ -1,9 +1,15 @@
 #include "graph.hh"
+#include <cstdint>
 #include <stdexcept>
 
 using std::list;
 
-uint8_t std::hash<Edge>::operator()(const Edge &edge) const {
+bool Edge::operator==(const Edge &rhs) const {
+  return (first == rhs.first and second == rhs.second) or
+         (first == rhs.second and second == rhs.first);
+}
+
+Vertex std::hash<Edge>::operator()(const Edge &edge) const {
   return edge.first xor edge.second;
 }
 
@@ -17,9 +23,9 @@ void Graph::add_edge(const Edge edge, const uint64_t value) {
 }
 
 void Graph::rem_edge(const Edge searched) {
-  for (const auto &[edge, value] : edges)
-    if (edge == searched)
-      edges.erase(edge);
+  auto it = edges.find(searched);
+  if (it not_eq edges.end())
+    edges.erase(it);
 }
 
 bool Graph::has_edge(const Edge edge) const { return edges.contains(edge); }
@@ -54,4 +60,21 @@ void Graph::remove_adjecent_edges(const Vertex vertex) {
   for (auto &[edge, value] : edges)
     if (edge.first == vertex or edge.second == vertex)
       edges.erase(edge);
+}
+
+void Graph::join_graph(const Graph &other) {
+  for (const auto [edge, value] : other.edges)
+    if (not has_edge(edge))
+      add_edge(edge, value);
+}
+
+uint64_t Graph::weight() const {
+  uint64_t ret = 0;
+  for (const auto &[edge, value] : edges)
+    ret += value;
+  return ret;
+}
+
+bool Graph::operator<(const Graph &rhs) const {
+  return weight() < rhs.weight();
 }
