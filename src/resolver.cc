@@ -1,77 +1,70 @@
 #include "resolver.hh"
-#include "graph.hh"
-#include <ctime>
-#include <print>
+#include <queue>
+#include <set>
 
 using std::list;
 
-list<list<Vertex>> subsets(list<Vertex> rest) {
-  list<list<Vertex>> ret = {{}};
-  // For each vertex in the rest of the set
-  while (not rest.empty()) {
-    // extract first
-    const auto first = rest.front();
-    rest.pop_front();
-    // and calculate all subsets of the rest
-    for (auto result : subsets(rest)) {
-      result.push_front(first);
-      ret.push_back(result);
-    }
-  }
-  return ret;
+template <typename T> bool not_in_list(const list<T> &l, const T &val) {
+  for (const auto &item : l)
+    if (item == val)
+      return false;
+  return true;
 }
 
-/*
- * Finally, O(n^4).
- */
-list<Graph> get_skeletons_from(const Vertex v, const Graph &graph) {
-  list<Graph> ret;
-  for (const auto &i : subsets(graph.adjacent_vertecies(v))) {
-    Graph g;
-    // Generate start of skeleton
-    for (const auto j : i) {
-      Edge e = {{v, j}};
-      g.add_edge(e, *graph.edge_value(e));
-    }
-    for (auto j : i) {
-      Graph reduced = graph;
-      // Remove all already processed vertecies from graph with the exception
-      // of `j` as it will be used as the base for getting other skeletons
-      for (auto k : i)
-        if (k == j) {
-          for (auto l : graph.adjacent_edges(k)) {
-            reduced.rem_edge(l);
-          }
-        }
-      // Dont forget to remove `v` as well
-      for (auto l : graph.adjacent_edges(v)) {
-        reduced.rem_edge(l);
+list<Graph> get_sorted_spanning_trees(const Graph &graph) {
+  auto trees = get_all_spanning_trees(graph);
+  trees.sort();
+  return trees;
+}
+
+/// Interanlly used in `get_all_spanning_trees()`
+/// @see get_all_spanning_trees()
+struct SpT_Processor {
+  /// WIP spanning tree.
+  Graph tree;
+  /// Set of vertecies in the tree.
+  std::set<Vertex> vertecies;
+};
+
+list<Graph> get_all_spanning_trees(const Graph &graph) {
+  list<Graph> sp_trees;
+  std::queue<SpT_Processor> spt_q;
+  spt_q.push(SpT_Processor(Graph(), {0}));
+
+  while (not spt_q.empty()) {
+    auto &processed = spt_q.front();
+    bool finished = true;
+    std::set<Graph> done;
+
+    // get all edges connected to the tree and add them to the queue
+    for (const auto v1 : processed.vertecies) {
+      for (const auto v2 : graph.adjacent_vertecies(v1)) {
+        if (processed.vertecies.contains(v2))
+          continue;
+
+        finished = false;
+        auto new_spt = processed;
+
+        new_spt.vertecies.insert(v2);
+        const Edge edge = {v1, v2};
+        new_spt.tree.add_edge(edge, *graph.edge_value(edge));
+
+        // ensure that the algorithm doesnt generate duplicates
+        // NOTE: the algorithm still generates duplicates
+        if (done.contains(new_spt.tree))
+          continue;
+
+        done.insert(new_spt.tree);
+        spt_q.push(new_spt);
       }
-      for (auto &rest : get_skeletons_from(j, reduced)) {
-        rest.join_graph(g);
-        ret.push_back(rest);
-      }
     }
+    // if there are no more edges to be added the spanning tree is finished and
+    // can be added to the list
+    if (finished && not_in_list(sp_trees, processed.tree))
+      sp_trees.push_back(processed.tree);
+
+    spt_q.pop();
   }
-  return ret;
-}
 
-list<Graph> get_sorted_skeletons(Graph &graph) {
-  auto graphs = get_all_skeletons(graph);
-  graphs.sort();
-  return graphs;
+  return sp_trees;
 }
-
-list<Graph> get_all_skeletons(Graph &graph) {
-  return get_skeletons_from(0, graph);
-}
-
-// int main() {
-//   for (auto i : subsets({1, 2, 3, 4})) {
-//     std::print("[ ");
-//     for (auto j : i) {
-//       std::print("{}, ", j);
-//     }
-//     std::println("]");
-//   }
-// }

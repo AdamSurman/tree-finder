@@ -1,8 +1,19 @@
 #include "graph.hh"
 #include <cstdint>
+#include <print>
 #include <stdexcept>
 
 using std::list;
+
+Edge::Edge(Vertex first, Vertex second) {
+  if (first < second) {
+    this->first = first;
+    this->second = second;
+  } else {
+    this->first = second;
+    this->second = first;
+  }
+}
 
 bool Edge::operator==(const Edge &rhs) const {
   return (first == rhs.first and second == rhs.second) or
@@ -22,12 +33,6 @@ void Graph::add_edge(const Edge edge, const uint64_t value) {
   edges.insert({edge, value});
 }
 
-void Graph::rem_edge(const Edge searched) {
-  auto it = edges.find(searched);
-  if (it not_eq edges.end())
-    edges.erase(it);
-}
-
 bool Graph::has_edge(const Edge edge) const { return edges.contains(edge); }
 
 std::optional<uint64_t> Graph::edge_value(const Edge edge) const {
@@ -38,14 +43,6 @@ std::optional<uint64_t> Graph::edge_value(const Edge edge) const {
   }
 }
 
-list<Edge> Graph::adjacent_edges(const Vertex vertex) const {
-  list<Edge> ret;
-  for (auto &[edge, value] : edges)
-    if (edge.first == vertex or edge.second == vertex)
-      ret.push_back(edge);
-  return ret;
-}
-
 list<Vertex> Graph::adjacent_vertecies(const Vertex vertex) const {
   list<Vertex> ret;
   for (auto &[edge, value] : edges)
@@ -54,12 +51,6 @@ list<Vertex> Graph::adjacent_vertecies(const Vertex vertex) const {
     else if (edge.second == vertex)
       ret.push_back(edge.first);
   return ret;
-}
-
-void Graph::remove_adjecent_edges(const Vertex vertex) {
-  for (auto &[edge, value] : edges)
-    if (edge.first == vertex or edge.second == vertex)
-      edges.erase(edge);
 }
 
 void Graph::join_graph(const Graph &other) {
@@ -77,4 +68,14 @@ uint64_t Graph::weight() const {
 
 bool Graph::operator<(const Graph &rhs) const {
   return weight() < rhs.weight();
+}
+
+bool Graph::operator==(const Graph &rhs) const {
+  return edges == rhs.edges;
+}
+
+void Graph::print() const {
+  for (const auto &[edge, value] : edges)
+    std::println("[{} - {}]: {}", edge.first, edge.second, value);
+  std::println("{}", weight());
 }
